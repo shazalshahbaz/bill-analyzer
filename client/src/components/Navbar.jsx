@@ -45,6 +45,9 @@ function Navbar() {
               <NavLink to="/dashboard" className={linkClass}>
                 Dashboard
               </NavLink>
+              <NavLink to="/bills" className={linkClass}>
+                My Bills
+              </NavLink>
               <NavLink to="/upload" className={linkClass}>
                 Upload Bill
               </NavLink>
@@ -80,6 +83,9 @@ function Navbar() {
                 </div>
                 <NavLink to="/dashboard" className={linkClass} onClick={() => setMenuOpen(false)}>
                   Dashboard
+                </NavLink>
+                <NavLink to="/bills" className={linkClass} onClick={() => setMenuOpen(false)}>
+                  My Bills
                 </NavLink>
                 <NavLink to="/upload" className={linkClass} onClick={() => setMenuOpen(false)}>
                   Upload Bill
