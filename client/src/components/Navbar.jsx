@@ -2,9 +2,6 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
-/**
- * Responsive mobile-first navigation bar showing auth state.
- */
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -30,11 +27,10 @@ function Navbar() {
           Bill Samjho
         </Link>
 
-        {/* Mobile menu button */}
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          aria-label="Menu kholein ya band karein"
+          aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
           className="rounded-lg p-2 text-emerald-50 hover:bg-emerald-700 md:hidden"
         >
@@ -43,7 +39,6 @@ function Navbar() {
           <span className="mt-1 block h-0.5 w-5 bg-current" />
         </button>
 
-        {/* Desktop navigation */}
         <nav className="hidden items-center gap-2 md:flex">
           {user ? (
             <>
@@ -51,11 +46,9 @@ function Navbar() {
                 Dashboard
               </NavLink>
               <NavLink to="/upload" className={linkClass}>
-                Bill Upload
+                Upload Bill
               </NavLink>
-              <span className="px-2 text-sm text-emerald-100">
-                {user.name}
-              </span>
+              <span className="px-2 text-sm text-emerald-100">{user.name}</span>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -70,35 +63,26 @@ function Navbar() {
                 Login
               </NavLink>
               <NavLink to="/signup" className={linkClass}>
-                Signup
+                Sign Up
               </NavLink>
             </>
           )}
         </nav>
       </div>
 
-      {/* Mobile navigation dropdown */}
       {menuOpen && (
         <nav className="border-t border-emerald-700 px-4 py-2 md:hidden">
           <div className="flex flex-col gap-1">
             {user ? (
               <>
                 <div className="px-3 py-2 text-xs text-emerald-200">
-                  Logged in: {user.name}
+                  Signed in as {user.name}
                 </div>
-                <NavLink
-                  to="/dashboard"
-                  className={linkClass}
-                  onClick={() => setMenuOpen(false)}
-                >
+                <NavLink to="/dashboard" className={linkClass} onClick={() => setMenuOpen(false)}>
                   Dashboard
                 </NavLink>
-                <NavLink
-                  to="/upload"
-                  className={linkClass}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Bill Upload
+                <NavLink to="/upload" className={linkClass} onClick={() => setMenuOpen(false)}>
+                  Upload Bill
                 </NavLink>
                 <button
                   type="button"
@@ -110,19 +94,11 @@ function Navbar() {
               </>
             ) : (
               <>
-                <NavLink
-                  to="/login"
-                  className={linkClass}
-                  onClick={() => setMenuOpen(false)}
-                >
+                <NavLink to="/login" className={linkClass} onClick={() => setMenuOpen(false)}>
                   Login
                 </NavLink>
-                <NavLink
-                  to="/signup"
-                  className={linkClass}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Signup
+                <NavLink to="/signup" className={linkClass} onClick={() => setMenuOpen(false)}>
+                  Sign Up
                 </NavLink>
               </>
             )}
