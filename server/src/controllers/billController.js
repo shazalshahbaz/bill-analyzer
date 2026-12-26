@@ -5,6 +5,8 @@ import {
   getUserBillById,
   getBillFileInfo,
   deleteUserBillById,
+  parseUserBill,
+  updateUserBillParsedData,
 } from "../services/billService.js";
 
 export const createBill = async (req, res, next) => {
@@ -64,6 +66,28 @@ export const deleteBill = async (req, res, next) => {
   try {
     const result = await deleteUserBillById(req.user._id, req.params.id);
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const parseBillHandler = async (req, res, next) => {
+  try {
+    const bill = await parseUserBill(req.user._id, req.params.id);
+    res.status(200).json({ bill });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateParsedBill = async (req, res, next) => {
+  try {
+    const bill = await updateUserBillParsedData(
+      req.user._id,
+      req.params.id,
+      req.body
+    );
+    res.status(200).json({ bill });
   } catch (error) {
     next(error);
   }

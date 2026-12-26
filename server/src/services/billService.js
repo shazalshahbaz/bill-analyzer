@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import mongoose from "mongoose";
 import Bill from "../models/Bill.js";
+import { parseBill } from "./aiParser.js";
 
 const createHttpError = (message, statusCode) => {
   const error = new Error(message);
@@ -23,9 +24,6 @@ const formatBill = (bill) => ({
   createdAt: bill.createdAt,
 });
 
-/**
- * Creates a new Bill record after multer saves the uploaded file.
- */
 export const createBillRecord = async (userId, file) => {
   if (!file) {
     throw createHttpError("Please upload a bill file under field name 'bill'.", 400);
@@ -43,9 +41,6 @@ export const createBillRecord = async (userId, file) => {
   return formatBill(bill);
 };
 
-/**
- * Returns paginated bills belonging to the logged-in user (newest first).
- */
 export const listUserBills = async (userId, page = 1, limit = 10) => {
   const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
   const safeLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 10));
@@ -70,9 +65,6 @@ export const listUserBills = async (userId, page = 1, limit = 10) => {
   };
 };
 
-/**
- * Returns a single bill only if owned by the requesting user (404 otherwise).
- */
 export const getUserBillById = async (userId, billId) => {
   if (!isValidObjectId(billId)) {
     throw createHttpError("Bill not found.", 404);
@@ -86,9 +78,6 @@ export const getUserBillById = async (userId, billId) => {
   return formatBill(bill);
 };
 
-/**
- * Returns file metadata for streaming after verifying ownership and disk existence.
- */
 export const getBillFileInfo = async (userId, billId) => {
   if (!isValidObjectId(billId)) {
     throw createHttpError("Bill not found.", 404);
@@ -112,9 +101,6 @@ export const getBillFileInfo = async (userId, billId) => {
   };
 };
 
-/**
- * Deletes the Bill record and its file on disk (owner only).
- */
 export const deleteUserBillById = async (userId, billId) => {
   if (!isValidObjectId(billId)) {
     throw createHttpError("Bill not found.", 404);
@@ -128,11 +114,69 @@ export const deleteUserBillById = async (userId, billId) => {
   try {
     await fs.unlink(bill.filePath);
   } catch (err) {
-    // Ignore if the file was already removed from disk
     if (err.code !== "ENOENT") {
       console.error(`Failed to delete file ${bill.filePath}:`, err.message);
     }
   }
 
   return { message: "Bill deleted successfully." };
+};
+
+/**
+ * Runs AI parsing on an owned bill while preventing duplicate concurrent parses.
+ */
+export const parseUserBill = async (userId, billId) => {
+  if (!isValidObjectId(billId)) {
+    throw createHttpError("Bill not found.", 404);
+  }
+
+  // Atomically mark as "processing" only if it is not already processing
+  const bill = await Bill.findOneAndUpdate(
+    { _id: billId, user: userId, status: { $ne: "processing" } },
+    { $set: { status: "processing", errorMessage: "" } },
+    { new: true }
+  );
+
+  if (!bill) {
+    const existing = await Bill.findOne({ _id: billId, user: userId });
+    if (!existing) {
+      throw createHttpError("Bill not found.", 404);
+    }
+    throw createHttpError("This bill is already being parsed. Please wait.", 409);
+  }
+
+  try {
+    const parsedData = await parseBill(bill.filePath, bill.mimeType);
+    bill.parsedData = parsedData;
+    bill.status = "parsed";
+    bill.errorMessage = "";
+    await bill.save();
+    return formatBill(bill);
+  } catch (err) {
+    bill.status = "failed";
+    bill.errorMessage = err.message || "Failed to parse bill.";
+    await bill.save();
+    throw err;
+  }
+};
+
+/**
+ * Saves user-corrected parsedData to an owned bill.
+ */
+export const updateUserBillParsedData = async (userId, billId, parsedData) => {
+  if (!isValidObjectId(billId)) {
+    throw createHttpError("Bill not found.", 404);
+  }
+
+  const bill = await Bill.findOne({ _id: billId, user: userId });
+  if (!bill) {
+    throw createHttpError("Bill not found.", 404);
+  }
+
+  bill.parsedData = parsedData;
+  bill.status = "parsed";
+  bill.errorMessage = "";
+  await bill.save();
+
+  return formatBill(bill);
 };
